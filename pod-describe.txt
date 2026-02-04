@@ -1,0 +1,54 @@
+Name:             test-pod
+Namespace:        default
+Priority:         0
+Service Account:  default
+Node:             kind-control-plane/172.18.0.2
+Start Time:       Wed, 04 Feb 2026 20:25:56 +0200
+Labels:           <none>
+Annotations:      tcpdump.antrea.io: 3
+Status:           Running
+IP:               10.244.0.19
+IPs:
+  IP:  10.244.0.19
+Containers:
+  test:
+    Container ID:  containerd://d2e013cd93f9d0de48476610ba07505e2447aaa0641f93052f547bb9b4c50311
+    Image:         busybox
+    Image ID:      docker.io/library/busybox@sha256:b3255e7dfbcd10cb367af0d409747d511aeb66dfac98cf30e97e87e4207dd76f
+    Port:          <none>
+    Host Port:     <none>
+    Command:
+      ping
+      8.8.8.8
+    State:          Running
+      Started:      Wed, 04 Feb 2026 20:25:59 +0200
+    Ready:          True
+    Restart Count:  0
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-8m4qv (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-8m4qv:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type    Reason   Age   From     Message
+  ----    ------   ----  ----     -------
+  Normal  Pulling  11s   kubelet  spec.containers{test}: Pulling image "busybox"
+  Normal  Pulled   9s    kubelet  spec.containers{test}: Successfully pulled image "busybox" in 1.621s (1.621s including waiting). Image size: 2222260 bytes.
+  Normal  Created  9s    kubelet  spec.containers{test}: Container created
+  Normal  Started  9s    kubelet  spec.containers{test}: Container started

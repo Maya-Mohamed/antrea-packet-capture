@@ -1,0 +1,37 @@
+# manifests/daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: capture-controller
+spec:
+  selector:
+    matchLabels:
+      app: capture-controller
+  template:
+    metadata:
+      labels:
+        app: capture-controller
+    spec:
+      serviceAccountName: capture-controller-sa
+      hostNetwork: true
+      containers:
+      - name: controller
+        image: capture-controller:simple
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          privileged: true
+        env:
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        volumeMounts:
+        - name: captures
+          mountPath: /captures
+      volumes:
+      - name: captures
+        emptyDir: {}
