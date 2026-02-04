@@ -1,4 +1,3 @@
-// main.go - OPTIMIZED VERSION
 package main
 
 import (
@@ -45,7 +44,6 @@ func main() {
 		log.Fatal("NODE_NAME environment variable must be set")
 	}
 
-	// Graceful shutdown setup
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -57,7 +55,6 @@ func main() {
 		cancel()
 	}()
 
-	// Kubernetes client
 	config, err := rest.InClusterConfig()
 	if err != nil {
 		log.Fatalf("Failed to get in-cluster config: %v", err)
@@ -74,7 +71,6 @@ func main() {
 		captures:  make(map[string]*CaptureProcess),
 	}
 
-	// Create informer watching only pods on this node
 	watchlist := cache.NewListWatchFromClient(
 		clientset.CoreV1().RESTClient(),
 		"pods",
@@ -85,7 +81,7 @@ func main() {
 	_, informer := cache.NewInformer(
 		watchlist,
 		&corev1.Pod{},
-		30*time.Second, // Resync period
+		30*time.Second,
 		cache.ResourceEventHandlerFuncs{
 			AddFunc:    func(obj interface{}) { ctrl.syncPod(obj.(*corev1.Pod)) },
 			UpdateFunc: func(old, new interface{}) { ctrl.syncPod(new.(*corev1.Pod)) },
@@ -106,13 +102,11 @@ func main() {
 	log.Println("Controller ready. Watching for pod annotations...")
 	<-ctx.Done()
 
-	// Cleanup on shutdown
 	ctrl.cleanupAll()
 	log.Println("Controller shutdown complete")
 }
 
 func (c *Controller) syncPod(pod *corev1.Pod) {
-	// Skip if it's a system pod or has no IP
 	if pod.Status.PodIP == "" {
 		return
 	}
@@ -162,7 +156,7 @@ func (c *Controller) startCapture(pod *corev1.Pod, numFiles int) {
 	c.mu.Lock()
 	if _, exists := c.captures[key]; exists {
 		c.mu.Unlock()
-		return // Already capturing
+		return
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -179,20 +173,17 @@ func (c *Controller) startCapture(pod *corev1.Pod, numFiles int) {
 	go func() {
 		defer close(done)
 
-		// Exact path from requirements
 		captureFile := fmt.Sprintf("/captures/capture-%s.pcap", pod.Name)
 
-		// Build tcpdump command with exact parameters from requirements
 		cmd := exec.CommandContext(ctx, "tcpdump",
-			"-C", "1000000", // Rotate files every 1MB
-			"-W", strconv.Itoa(numFiles), // Max number of files
-			"-w", captureFile, // Output file
-			"-i", "any", // Capture on all interfaces
-			"-U", // Packet-buffered output (critical!)
-			"-v", // Verbose for debugging
+			"-C", "1000000",
+			"-W", strconv.Itoa(numFiles),
+			"-w", captureFile,
+			"-i", "any",
+			"-U",
+			"-v",
 		)
 
-		// Capture stderr for debugging
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
 
@@ -204,7 +195,6 @@ func (c *Controller) startCapture(pod *corev1.Pod, numFiles int) {
 
 		log.Printf("Capture started for pod %s (PID: %d)", pod.Name, cmd.Process.Pid)
 
-		// Wait for command to complete
 		err := cmd.Wait()
 		if ctx.Err() == context.Canceled {
 			log.Printf("Capture stopped for pod %s", pod.Name)
@@ -230,7 +220,6 @@ func (c *Controller) stopCapture(key, podName string) {
 	log.Printf("Stopping capture for pod %s", podName)
 	process.cancel()
 
-	// Wait for cleanup with timeout
 	select {
 	case <-process.done:
 		log.Printf("Capture successfully stopped for pod %s", podName)
@@ -246,7 +235,6 @@ func (c *Controller) cleanupCapture(key string) {
 }
 
 func (c *Controller) deleteCaptureFiles(podName string) {
-	// Delete ALL pcap files (including rotated ones)
 	pattern := fmt.Sprintf("/captures/capture-%s.pcap*", podName)
 	files, err := filepath.Glob(pattern)
 	if err != nil {
